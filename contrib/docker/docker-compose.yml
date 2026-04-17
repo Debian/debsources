@@ -2,7 +2,7 @@ name: debsources
 
 services:
   db:
-    image: postgres:11
+    image: docker.io/postgres:11
     environment:
       POSTGRES_USER: docker
       POSTGRES_PASSWORD: docker
