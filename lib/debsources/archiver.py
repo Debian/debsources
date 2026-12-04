@@ -12,7 +12,6 @@
 
 """handle the archive of sticky suites"""
 
-
 import logging
 
 from sqlalchemy import sql

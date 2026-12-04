@@ -404,19 +404,15 @@ class DebsourcesTestCase(DebsourcesBaseWebTests, unittest.TestCase):
 
     def test_popup(self):
         # One popup
-        rv = self.app.get(
-            "src/ledit/2.01-6/go.ml/?msg=22:Cowsay:See? \
-                          %20Cowsay%20variables%20are%20declared%20here."
-        )
+        rv = self.app.get("src/ledit/2.01-6/go.ml/?msg=22:Cowsay:See? \
+                          %20Cowsay%20variables%20are%20declared%20here.")
         self.assertIn(b'<pre class="messages" data-position="22">', rv.data)
 
         # two popups
-        rv = self.app.get(
-            "src/ledit/2.01-6/go.ml/?msg=22:Cowsay:See? \
+        rv = self.app.get("src/ledit/2.01-6/go.ml/?msg=22:Cowsay:See? \
                           %20Cowsay%20variables%20are%20declared%20here. \
                           &msg=10:Cowsay:See? \
-                          %20Cowsay%20variables%20are%20declared%20here"
-        )
+                          %20Cowsay%20variables%20are%20declared%20here")
         self.assertIn(b'<pre class="messages" data-position="22">', rv.data)
         self.assertIn(b'<pre class="messages" data-position="10">', rv.data)
 

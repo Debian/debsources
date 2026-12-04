@@ -390,7 +390,7 @@ def update_suites(status, conf, session, mirror):
         if not conf["dry_run"] and "db" in conf["backends"]:
             session.query(Suite).filter_by(suite=suite).delete()
         for pkg_id in pkgs:
-            (pkg, version) = pkg_id
+            pkg, version = pkg_id
             db_package = db_storage.lookup_package(session, pkg, version)
             if not db_package:
                 logging.warn(

@@ -258,7 +258,7 @@ def override_conf(conf, cmdline):
     if cmdline.force_triggers:
         conf["force_triggers"] = []
         for trigger in cmdline.force_triggers:
-            (event, hook) = trigger.split("/")
+            event, hook = trigger.split("/")
             conf["force_triggers"].append((event, hook))
     if cmdline.single_transaction:
         conf["single_transaction"] = cmdline.single_transaction == "yes"

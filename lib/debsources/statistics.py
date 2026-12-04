@@ -12,7 +12,6 @@
 
 """Compute several statistics about Debsources content."""
 
-
 import logging
 import re
 from pathlib import Path

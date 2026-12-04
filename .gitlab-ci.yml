@@ -7,7 +7,8 @@ Build and test:
   services:
     - docker:dind
   before_script:
-    - apk add black py3-flake8 py3-isort make
+    - apk add py3-pip py3-flake8 py3-isort make
+    - pip install --break-system-packages black==26.3.0
   script:
     - cd contrib/docker
     - make build

@@ -410,7 +410,7 @@ class CtagView(GeneralView):
             pagination = None
             slice_ = None
 
-        (count, results) = qry.find_ctag(
+        count, results = qry.find_ctag(
             current_app.session, ctag, slice_=slice_, package=package
         )
         if self.d.get("pagination"):
