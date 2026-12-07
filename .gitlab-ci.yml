@@ -1,5 +1,9 @@
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
+  # docker:dind enables TLS on port 2376 by default. Disable it so the daemon
+  # listens on 2375 and the client (DOCKER_HOST) talks to it in plaintext.
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
 
 Build and test:
   image: docker:latest
