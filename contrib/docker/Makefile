@@ -8,7 +8,7 @@ build:
 	docker compose build --pull
 
 update-db:
-	docker compose run app /opt/db-update
+	docker compose exec app /opt/db-update
 
 run:
 	docker compose up -d
