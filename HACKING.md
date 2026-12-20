@@ -80,15 +80,15 @@ The testdata Git repository is ~150 MB, so it might take a while to retrieve.
   $ cd contrib/docker
   $ make build
 
+- Update DB data (may take a while):
+
+  $ make update-db
+
 - Run debsources web app:
 
   $ make run
 
   Debsources should be up and running in http://localhost:5000
-
-- Update DB data (may take a while):
-
-  $ make update-db
 
 - (optional) Attach terminal to the web container:
 
