@@ -87,7 +87,12 @@ class SourceView(GeneralView):
             raise Http404ErrorSuggestions(package, version, path)
 
         if location.is_symlink():
-            # check if it's secure
+            # NOTE: fail-safe.  Location (navigation.py) already enforces
+            # that the fully resolved path stays inside the version
+            # directory, so symlinks reaching this point always resolve
+            # inside it: the redirect below is a rendering feature, and
+            # the 403 in the else branch must be unreachable.  If it ever
+            # fires, the containment invariant is broken: investigate.
             symlink_dest = os.readlink(location.sources_path)
             dest = os.path.normpath(  # absolute, target file
                 location.sources_path.parent / symlink_dest
