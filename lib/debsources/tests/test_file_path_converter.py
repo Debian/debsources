@@ -33,6 +33,22 @@ class FilePathConverterTestCase(unittest.TestCase):
                 FilePathConverter.to_python(None, scenario[0]), scenario[1]
             )
 
+    def test_to_python_rejects_traversal(self):
+        """'..' segments are traversal attempts and must be rejected."""
+        from werkzeug.routing import ValidationError
+
+        scenarios = [
+            "..",
+            "../../etc/passwd",
+            "somepath/../../otherpath",
+            "foo%2f..%2fbar",  # encoded slashes, real dots
+            "..%2f..%2fetc%2fpasswd",  # fully encoded traversal
+        ]
+
+        for scenario in scenarios:
+            with self.assertRaises(ValidationError):
+                FilePathConverter.to_python(None, scenario)
+
     def test_to_url(self):
         scenarios = [
             ("somepath", "somepath"),

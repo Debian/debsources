@@ -23,7 +23,7 @@ string, used to create a correct `filepath.Path` object.
 
 import urllib.parse
 
-from werkzeug.routing import PathConverter
+from werkzeug.routing import PathConverter, ValidationError
 
 from debsources.url import url_decode, url_encode
 
@@ -36,8 +36,20 @@ class FilePathConverter(PathConverter):
     """
 
     def to_python(self, value: str) -> str:
-        """Decode URL to utf-8 surrogate-escaped string."""
-        return url_decode(value)
+        """Decode URL to utf-8 surrogate-escaped string.
+
+        The URL has been percent-decoded once before reaching this code
+        (by the gateway, or by Werkzeug itself for the dev server).  An
+        attacker can therefore smuggle '..' segments past the front
+        server with double percent encoding.  No file or folder of a
+        package version can ever be named '..', so any '..' segment in
+        the decoded path is a traversal attempt: reject it and let the
+        router return a plain 404.
+        """
+        decoded = url_decode(value)
+        if ".." in decoded.split("/"):
+            raise ValidationError(f"invalid path: {value}")
+        return decoded
 
     def to_url(self, value: str) -> str:
         """Encode utf-8 surrogate-escaped string to URL.

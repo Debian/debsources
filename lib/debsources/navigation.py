@@ -83,6 +83,17 @@ class Location(object):
 
         self.version_path = Path(sources_dir) / debian_path / package / version
 
+        # security: the location must stay inside the version directory.
+        # resolve() follows symlinks, so this rejects both URL-supplied
+        # '..' segments (whatever decoding they went through) and any
+        # symlink anywhere in the path pointing outside of the version.
+        # FileOrFolderNotFound is rendered as a 404, which avoids
+        # confirming the existence of files outside of the served tree.
+        version_root = self.version_path.resolve()
+        resolved = self.sources_path.resolve()
+        if resolved != version_root and version_root not in resolved.parents:
+            raise FileOrFolderNotFound("%s" % (self.path_to))
+
         if not Path.exists(self.sources_path):
             raise FileOrFolderNotFound("%s" % (self.path_to))
 

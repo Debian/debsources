@@ -349,16 +349,53 @@ class DebsourcesTestCase(DebsourcesBaseWebTests, unittest.TestCase):
             if not os.path.lexists(s_absolute):
                 os.symlink("/etc/passwd", s_absolute)
 
-            # try to access them via Debsources
+            # try to access them via Debsources.  Both symlinks resolve
+            # outside of the version directory: Location's containment
+            # check rejects them with a 404, which avoids confirming
+            # their existence.
             rv = self.app.get("/src/beignet/1.0.0-1/relative-link/")
-            self.assertEqual(403, rv.status_code)
+            self.assertEqual(404, rv.status_code)
             rv = self.app.get("/src/beignet/1.0.0-1/absolute-link/")
-            self.assertEqual(403, rv.status_code)
+            self.assertEqual(404, rv.status_code)
         finally:  # clean up
             if os.path.lexists(s_relative):
                 os.remove(s_relative)
             if os.path.lexists(s_absolute):
                 os.remove(s_absolute)
+
+    def test_path_traversal(self):
+        """URL-supplied '..' segments must not escape the version dir"""
+        base = "/src/gnubg/1.02.000-2/"
+        escapes = (
+            # double percent-encoded: survives a front server decoding
+            # the URI once, becomes real '..' in FilePathConverter
+            "%252e%252e%252f" * 10 + "etc%252fpasswd",
+            # single-encoded dots with real slashes
+            "%2e%2e/" * 10 + "etc/passwd",
+            # literal
+            "../" * 10 + "etc/passwd",
+        )
+        for escape in escapes:
+            rv = self.app.get(base + escape)
+            self.assertEqual(404, rv.status_code, escape)
+            self.assertNotIn(b"root:x:0:0", rv.data)
+
+    def test_path_traversal_symlink(self):
+        """a symlink inside the version dir must not be an escape hatch"""
+        sources_dir = self.app_wrapper.app.config["SOURCES_DIR"]
+        link = sources_dir / "main" / "b" / "beignet" / "1.0.0-1" / "escape-dir"
+        try:
+            if not os.path.lexists(link):
+                os.symlink("/etc", link)
+            # the final path component is not a symlink itself, so only
+            # the containment check on the whole resolved path can
+            # reject this
+            rv = self.app.get("/src/beignet/1.0.0-1/escape-dir/passwd/")
+            self.assertEqual(404, rv.status_code)
+            self.assertNotIn(b"root:x:0:0", rv.data)
+        finally:  # clean up
+            if os.path.lexists(link):
+                os.remove(link)
 
     def test_source_file(self):
         rv = self.app.get("/src/ledit/2.01-6/ledit.ml/")
