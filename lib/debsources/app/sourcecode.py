@@ -13,6 +13,11 @@
 
 from debsources.filetype import get_highlightjs_language
 
+# maximum number of hl items (single lines or ranges) accepted in one
+# request; anything beyond that is ignored.  Real usage needs only a
+# handful of items, the cap only defends against pathological inputs.
+MAX_HL_ITEMS = 100
+
 
 class SourceCodeIterator(object):
     def __init__(self, filepath, hl=None, msg=None, encoding="utf8", lang=None):
@@ -47,32 +52,36 @@ class SourceCodeIterator(object):
         self.current_line = 0
         self.number_of_lines = None
         self.msgs = msg
-        self.hls = set()
+        # highlighted lines are stored as a list of (begin, end) intervals
+        # instead of being expanded into a set of individual line numbers,
+        # so that a huge hl=a:b range cannot make a single unauthenticated
+        # request exhaust memory and CPU (DoS mitigation)
+        self.hls = []
         if hl is not None:
-            hlranges = hl.split(",")
-            for r in hlranges:
+            for r in hl.split(",")[:MAX_HL_ITEMS]:
                 if ":" in r:  # it's a range
                     try:
                         rbegin, rend = r.split(":")
-                        for i in range(int(rbegin), int(rend) + 1):
-                            self.hls.add(i)
+                        rbegin, rend = int(rbegin), int(rend)
                     except (ValueError, TypeError):
                         pass
+                    else:
+                        if rbegin <= rend:  # ignore reversed ranges
+                            self.hls.append((rbegin, rend))
                 else:  # it's a single line
                     try:
-                        self.hls.add(int(r))
-                    except Exception:
+                        line = int(r)
+                    except (ValueError, TypeError):
                         pass
+                    else:
+                        self.hls.append((line, line))
 
     def __iter__(self):
         return self
 
     def __next__(self):
         self.current_line += 1
-        if self.current_line in self.hls:
-            class_ = True
-        else:
-            class_ = False
+        class_ = any(begin <= self.current_line <= end for (begin, end) in self.hls)
         try:
             line = next(self.file)
         except StopIteration:
